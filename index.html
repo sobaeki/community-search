@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>커뮤니티 통합검색</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f5;
+      --surface: #ffffff;
+      --border: #e2e2e2;
+      --border-hover: #b0b0b0;
+      --text: #111111;
+      --text-sub: #555555;
+      --muted: #999999;
+      --link: #1a1a1a;
+      --url-color: #2d6a4f;
+      --snippet: #444444;
+      --accent: #111111;
+      --shadow: 0 1px 4px rgba(0,0,0,0.08);
+      --shadow-hover: 0 2px 10px rgba(0,0,0,0.12);
+      --radius: 8px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #111111;
+      --surface: #1c1c1c;
+      --border: #2a2a2a;
+      --border-hover: #444444;
+      --text: #e8e8e8;
+      --text-sub: #999999;
+      --muted: #555555;
+      --link: #d4d4d4;
+      --url-color: #6fcf97;
+      --snippet: #aaaaaa;
+      --accent: #e8e8e8;
+      --shadow: 0 1px 4px rgba(0,0,0,0.4);
+      --shadow-hover: 0 2px 10px rgba(0,0,0,0.5);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Malgun Gothic', '맑은 고딕', -apple-system, sans-serif;
+      min-height: 100vh;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* ── 공통 상단 우측 버튼 ── */
+    .topbar {
+      position: fixed;
+      top: 14px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--border-hover);
+      color: var(--text-sub);
+    }
+
+    /* ── 홈 화면 ── */
+    #homePage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 0 20px 80px;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--text);
+      margin-bottom: 28px;
+    }
+
+    .logo-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    /* ── 검색창 공통 ── */
+    .search-container {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      padding: 0 14px;
+      gap: 10px;
+      transition: box-shadow 0.15s, border-color 0.15s;
+    }
+
+    .search-box:hover { box-shadow: var(--shadow-hover); }
+    .search-box:focus-within {
+      border-color: var(--border-hover);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .search-icon { color: var(--muted); flex-shrink: 0; }
+
+    .search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+      font-size: 15px;
+      color: var(--text);
+      padding: 13px 0;
+    }
+
+    .search-input::placeholder { color: var(--muted); }
+
+    .search-submit {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      transition: color 0.15s;
+    }
+    .search-submit:hover { color: var(--text); }
+    .search-submit:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .home-chip-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .home-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+      font-size: 12px;
+      color: var(--text-sub);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .home-chip:hover {
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .sites-label {
+      margin-top: 20px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    /* ── 결과 화면 ── */
+    #resultPage { display: none; }
+
+    .result-topbar {
+      display: flex;
+      align-items: center;
+      padding: 12px 20px;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .result-logo {
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      white-space: nowrap;
+      letter-spacing: -0.3px;
+    }
+
+    .result-search-wrap {
+      flex: 1;
+      max-width: 520px;
+    }
+
+    .result-search-wrap .search-input { padding: 10px 0; font-size: 14px; }
+
+    /* ── 결과 목록 ── */
+    #results {
+      max-width: 640px;
+      margin: 28px auto;
+      padding: 0 24px;
+    }
+
+    .site-section {
+      margin-bottom: 36px;
+      animation: fadeUp 0.2s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .site-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .site-label-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .result-list { list-style: none; }
+
+    .result-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .result-item:last-child { border-bottom: none; }
+
+    .result-link { text-decoration: none; display: block; }
+
+    .result-url-line {
+      font-size: 11px;
+      color: var(--url-color);
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-title {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--link);
+      margin-bottom: 4px;
+      line-height: 1.4;
+    }
+
+    .result-link:hover .result-title { text-decoration: underline; }
+
+    .result-snippet {
+      font-size: 12px;
+      color: var(--snippet);
+      line-height: 1.7;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .no-results {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 6px 0;
+    }
+
+    /* ── 상태 ── */
+    #statusMsg {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 1.5px solid var(--border);
+      border-top-color: var(--text-sub);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">
+    <span id="themeLabel">Dark</span>
+  </button>
+</div>
+
+<!-- 홈 화면 -->
+<div id="homePage">
+  <p class="logo-sub">Korean Community</p>
+  <div class="logo">통합 검색</div>
+
+  <div class="search-container">
+    <div class="search-box">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-input" id="homeInput" type="text" placeholder="검색어 입력" autocomplete="off" />
+      <button class="search-submit" id="homeBtn" onclick="doSearch()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+
+    <div class="home-chip-row">
+      <button class="home-chip" onclick="setQuery('갤럭시 S26')">갤럭시 S26</button>
+      <button class="home-chip" onclick="setQuery('아이폰 17')">아이폰 17</button>
+      <button class="home-chip" onclick="setQuery('RTX 5090')">RTX 5090</button>
+      <button class="home-chip" onclick="setQuery('맥북 M4')">맥북 M4</button>
+    </div>
+
+    <p class="sites-label">디시인사이드 · FM코리아 · 뽐뿌 · 더쿠 · 클리앙</p>
+  </div>
+</div>
+
+<!-- 결과 화면 -->
+<div id="resultPage">
+  <div class="result-topbar">
+    <div class="result-logo" onclick="goHome()">통합검색</div>
+    <div class="result-search-wrap">
+      <div class="search-box">
+        <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="search-input" id="resultInput" type="text" autocomplete="off" />
+        <button class="search-submit" id="resultBtn" onclick="doSearch()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="statusMsg"></div>
+  <div id="results"></div>
+</div>
+
+<script>
+  const homeInput   = document.getElementById('homeInput');
+  const resultInput = document.getElementById('resultInput');
+  const homePage    = document.getElementById('homePage');
+  const resultPage  = document.getElementById('resultPage');
+  const statusMsg   = document.getElementById('statusMsg');
+  const resultsEl   = document.getElementById('results');
+
+  homeInput.addEventListener('keydown',   e => { if (e.key === 'Enter') doSearch(); });
+  resultInput.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+  function setQuery(q) { homeInput.value = q; doSearch(); }
+
+  function goHome() {
+    homePage.style.display = 'flex';
+    resultPage.style.display = 'none';
+    homeInput.value = '';
+    resultsEl.innerHTML = '';
+    statusMsg.textContent = '';
+  }
+
+  async function doSearch() {
+    const isHome = homePage.style.display !== 'none';
+    const q = (isHome ? homeInput.value : resultInput.value).trim();
+    if (!q) return;
+
+    homePage.style.display = 'none';
+    resultPage.style.display = 'block';
+    resultInput.value = q;
+    resultsEl.innerHTML = '';
+    statusMsg.innerHTML = `<span class="spinner"></span>검색 중...`;
+
+    document.getElementById('homeBtn').disabled   = true;
+    document.getElementById('resultBtn').disabled = true;
+
+    try {
+      const res  = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      if (data.error) { statusMsg.textContent = '오류: ' + data.error; return; }
+      statusMsg.textContent = '';
+      renderResults(data.results);
+    } catch {
+      statusMsg.textContent = '네트워크 오류가 발생했습니다.';
+    } finally {
+      document.getElementById('homeBtn').disabled   = false;
+      document.getElementById('resultBtn').disabled = false;
+    }
+  }
+
+  function renderResults(results) {
+    results.forEach((siteData, i) => {
+      const section = document.createElement('div');
+      section.className = 'site-section';
+      section.style.animationDelay = `${i * 50}ms`;
+
+      const label = document.createElement('div');
+      label.className = 'site-label';
+      label.innerHTML = `<span class="site-label-dot"></span>${siteData.site} <span style="font-weight:400;margin-left:auto;letter-spacing:0">${siteData.items.length}건</span>`;
+
+      const list = document.createElement('ul');
+      list.className = 'result-list';
+
+      if (siteData.error) {
+        list.innerHTML = `<div class="no-results">오류: ${siteData.error}</div>`;
+      } else if (!siteData.items.length) {
+        list.innerHTML = `<div class="no-results">결과 없음</div>`;
+      } else {
+        siteData.items.forEach(item => {
+          const li = document.createElement('li');
+          li.className = 'result-item';
+          li.innerHTML = `
+            <a class="result-link" href="${item.link}" target="_blank" rel="noopener noreferrer">
+              <div class="result-url-line">${item.link}</div>
+              <div class="result-title">${item.title}</div>
+              ${item.snippet ? `<div class="result-snippet">${item.snippet}</div>` : ''}
+            </a>`;
+          list.appendChild(li);
+        });
+      }
+
+      section.appendChild(label);
+      section.appendChild(list);
+      resultsEl.appendChild(section);
+    });
+  }
+
+  /* ── 다크모드 ── */
+  function toggleTheme() {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    document.getElementById('themeLabel').textContent = isDark ? 'Dark' : 'Light';
+    localStorage.setItem('theme', isDark ? 'light' : 'dark');
+  }
+
+  const saved = localStorage.getItem('theme');
+  if (saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.getElementById('themeLabel').textContent = 'Light';
+  }
+</script>
+</body>
+</html>
